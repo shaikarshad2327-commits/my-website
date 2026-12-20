@@ -1,0 +1,787 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>easy to check</title>
+    <style>
+        :root {
+            --bg-dark: #090d1a;
+            --card-bg: rgba(18, 25, 45, 0.84);
+            --accent-gold: #facc15;
+            --accent-red: #e11d48;
+            --accent-green: #10b981;
+            --text: #f8fafc;
+            --muted: #94a3b8;
+        }
+
+        * { box-sizing: border-box; }
+
+        body {
+            font-family: "Segoe UI", Arial, sans-serif;
+            margin: 0;
+            min-height: 100vh;
+            background: radial-gradient(circle at top, #1e1b4b, #090d1a 72%);
+            color: var(--text);
+            overflow-x: hidden;
+        }
+
+        /* ===== 3D SNOWFALL ON TOP OF TEXT ===== */
+        #snowCanvas {
+            position: fixed;
+            inset: 0;
+            pointer-events: none; /* Lets you click everything underneath */
+            z-index: 50;          /* On top of text and cards */
+        }
+
+        /* ===== 3-SECOND ZENITSU LOADER ===== */
+        #zenitsuLoader {
+            position: fixed;
+            inset: 0;
+            background: radial-gradient(circle, #1f1a06 0%, #050505 75%);
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            z-index: 9999;
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity 0.25s ease;
+        }
+        #zenitsuLoader.active {
+            opacity: 1;
+            pointer-events: all;
+        }
+        .bolt-ring {
+            width: 110px;
+            height: 110px;
+            border-radius: 50%;
+            border: 4px solid rgba(250, 204, 21, 0.2);
+            border-top: 4px solid #facc15;
+            border-right: 4px solid #f97316;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            animation: spinFast 0.6s linear infinite, glowPulse 0.4s ease-in-out infinite alternate;
+            box-shadow: 0 0 35px rgba(250, 204, 21, 0.7);
+        }
+        .bolt-icon {
+            font-size: 52px;
+            color: #facc15;
+            text-shadow: 0 0 20px #facc15, 0 0 40px #f97316;
+        }
+        .loader-text {
+            margin-top: 20px;
+            font-size: 19px;
+            font-weight: 700;
+            letter-spacing: 2px;
+            color: #fde047;
+            text-transform: uppercase;
+        }
+        .loader-sub {
+            margin-top: 6px;
+            font-size: 13px;
+            color: #fed7aa;
+        }
+        .progress-track {
+            width: 240px;
+            height: 6px;
+            background: rgba(255,255,255,0.12);
+            border-radius: 99px;
+            margin-top: 16px;
+            overflow: hidden;
+        }
+        .progress-fill {
+            height: 100%;
+            width: 0%;
+            background: linear-gradient(90deg, #f97316, #facc15, #fff);
+        }
+        @keyframes spinFast { to { transform: rotate(360deg); } }
+        @keyframes glowPulse {
+            from { box-shadow: 0 0 18px rgba(250,204,21,0.5); }
+            to { box-shadow: 0 0 45px rgba(250,204,21,0.95); }
+        }
+        @keyframes fillBar {
+            from { width: 0%; }
+            to { width: 100%; }
+        }
+
+        /* ===== HEADER ===== */
+        header {
+            position: relative;
+            z-index: 20;
+            background: rgba(15, 23, 42, 0.85);
+            backdrop-filter: blur(10px);
+            border-bottom: 1px solid rgba(250, 204, 21, 0.25);
+            padding: 14px 28px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 10px;
+        }
+        .logo {
+            font-size: 21px;
+            font-weight: 800;
+            background: linear-gradient(90deg, #facc15, #fb7185);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+        .nav-actions {
+            display: flex;
+            gap: 8px;
+            align-items: center;
+        }
+
+        /* ===== MAIN LAYOUT ===== */
+        main {
+            position: relative;
+            z-index: 10;
+            max-width: 780px;
+            margin: 30px auto;
+            padding: 0 16px 60px;
+            margin-left: max(16px, 8vw);
+        }
+        .card {
+            background: var(--card-bg);
+            backdrop-filter: blur(12px);
+            border: 1px solid rgba(255, 255, 255, 0.12);
+            border-radius: 16px;
+            padding: 24px;
+            margin-bottom: 20px;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.45);
+        }
+        .hero {
+            text-align: center;
+            border-top: 3px solid var(--accent-red);
+        }
+        .christmas-badge {
+            display: inline-block;
+            background: rgba(225, 29, 72, 0.2);
+            color: #fda4af;
+            border: 1px solid rgba(244, 63, 94, 0.5);
+            padding: 4px 12px;
+            border-radius: 99px;
+            font-size: 12px;
+            font-weight: 600;
+            margin-bottom: 14px;
+        }
+
+        /* ===== PROFILE PIC WITH DIRECT EDIT BUTTON ===== */
+        .avatar-wrapper {
+            position: relative;
+            display: inline-block;
+            margin-bottom: 10px;
+        }
+        .avatar {
+            width: 145px;
+            height: 145px;
+            border-radius: 50%;
+            object-fit: cover;
+            border: 4px solid var(--accent-gold);
+            box-shadow: 0 0 24px rgba(250, 204, 21, 0.45);
+            background: #1e293b;
+        }
+        .pic-edit-btn {
+            position: absolute;
+            bottom: 6px;
+            right: 2px;
+            background: #e11d48;
+            color: white;
+            border: 2px solid #0f172a;
+            border-radius: 99px;
+            padding: 5px 10px;
+            font-size: 11px;
+            font-weight: 700;
+            cursor: pointer;
+        }
+
+        /* ===== LIVE CHARACTER STANDING ON RIGHT SIDE ===== */
+        .live-character {
+            position: fixed;
+            right: 10px;
+            bottom: 10px;
+            width: 240px;
+            z-index: 15;
+            pointer-events: none;
+            animation: sipFloat 4s ease-in-out infinite;
+            transform-origin: bottom center;
+        }
+        .live-character img {
+            width: 100%;
+            display: block;
+            filter: drop-shadow(0 12px 24px rgba(0, 0, 0, 0.7));
+        }
+        /* Hot Chocolate Steam */
+       .steam {
+    position: absolute;
+    top: 17%;              /* Adjust up/down to sit right above the mug */
+    left: 43%;             /* Adjust left/right to center on the mug */
+    width: 18px;
+    height: 40px;
+    background: radial-gradient(circle, rgba(255, 255, 255, 0.9) 0%, rgba(255, 255, 255, 0) 70%);
+    border-radius: 50%;
+    filter: blur(5px);
+    z-index: 2;            /* Keeps steam IN FRONT of character.png */
+    animation: steamRise 2.2s ease-out infinite;
+}
+.steam.s2 { left: 47%; animation-delay: 0.9s; }
+.steam.s3 { left: 40%; animation-delay: 1.9s; }
+
+@keyframes steamRise {
+    0%   { transform: translateY(0) scale(0.7); opacity: 0; }
+    25%  { opacity: 0.95; }
+    100% { transform: translateY(-70px) scale(2.2); opacity: 0; }
+}
+
+        }
+        @keyframes steamRise {
+            0%   { transform: translateY(0) scale(0.8); opacity: 0; }
+            30%  { opacity: 0.75; }
+            100% { transform: translateY(-48px) scale(1.9); opacity: 0; }
+        }
+        @media (max-width: 1050px) {
+            main { margin-left: auto; }
+            .live-character { width: 140px; right: 8px; opacity: 0.88; }
+        }
+
+        /* ===== BUTTONS, INPUTS, PROJECTS ===== */
+        h1 { margin: 6px 0 4px; font-size: 28px; }
+        h2 { margin-top: 0; color: var(--accent-gold); font-size: 19px; }
+        .muted { color: var(--muted); margin: 0; }
+
+        .project-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 10px 14px;
+            margin-bottom: 8px;
+            background: rgba(255,255,255,0.05);
+            border-left: 3px solid var(--accent-green);
+            border-radius: 8px;
+        }
+
+        button {
+            background: linear-gradient(135deg, #f59e0b, #e11d48);
+            color: white;
+            border: none;
+            padding: 8px 16px;
+            border-radius: 8px;
+            font-weight: 600;
+            cursor: pointer;
+        }
+        button:hover { opacity: 0.92; }
+        .btn-secondary { background: #334155; }
+        .btn-danger { background: #e11d48; padding: 5px 10px; font-size: 12px; }
+
+        label {
+            display: block;
+            font-size: 13px;
+            font-weight: 600;
+            margin-top: 11px;
+            color: #cbd5e1;
+        }
+        input, textarea {
+            width: 100%;
+            padding: 9px 12px;
+            margin-top: 4px;
+            background: rgba(15, 23, 42, 0.92);
+            border: 1px solid rgba(255,255,255,0.18);
+            border-radius: 8px;
+            color: white;
+            font-family: inherit;
+        }
+        .row { display: flex; gap: 8px; margin-top: 4px; }
+        .actions { margin-top: 16px; display: flex; gap: 10px; flex-wrap: wrap; }
+        .hidden { display: none !important; }
+
+        /* ===== AUTH MODAL (LOGIN / SIGNUP / OTP) ===== */
+        .modal-overlay {
+            position: fixed;
+            inset: 0;
+            background: rgba(0, 0, 0, 0.72);
+            backdrop-filter: blur(6px);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            z-index: 100;
+            padding: 16px;
+        }
+        .modal {
+            width: 100%;
+            max-width: 420px;
+            background: #111827;
+            border: 1px solid rgba(250, 204, 21, 0.35);
+            border-radius: 16px;
+            padding: 24px;
+            box-shadow: 0 20px 50px rgba(0,0,0,0.7);
+        }
+        .otp-banner {
+            background: rgba(16, 185, 129, 0.16);
+            border: 1px solid #10b981;
+            color: #6ee7b7;
+            padding: 10px;
+            border-radius: 8px;
+            font-size: 13px;
+            margin-top: 10px;
+        }
+        .msg-error { color: #fb7185; font-size: 13px; margin-top: 8px; }
+        .tabs { display: flex; gap: 8px; margin-bottom: 14px; }
+        .tabs button { flex: 1; }
+    </style>
+</head>
+<body>
+
+    <!-- 3D Snowfall Layer (ON TOP of text) -->
+    <canvas id="snowCanvas"></canvas>
+
+    <!-- 3-Second Zenitsu Loader -->
+    <div id="zenitsuLoader">
+        <div class="bolt-ring"><div class="bolt-icon">⚡</div></div>
+        <div class="loader-text">Thunder Breathing: First Form</div>
+        <div class="loader-sub">Thunderclap and Flash — Loading Editor...</div>
+        <div class="progress-track"><div class="progress-fill"></div></div>
+    </div>
+
+    <!-- Live Character on the Right Drinking Hot Chocolate -->
+    <div class="live-character">
+        <div class="steam"></div>
+        <div class="steam s2"></div>
+        <div class="steam s3"></div>
+        <img src="character.png" alt="Anime character drinking hot chocolate">
+    </div>
+
+    <header>
+        <div class="logo">❄️ easy to check</div>
+        <div class="nav-actions">
+            <span id="userBadge" class="muted" style="font-size:13px;"></span>
+            <button id="authOpenBtn" class="btn-secondary">Login / Sign Up</button>
+            <button id="logoutBtn" class="btn-secondary hidden">Logout</button>
+            <button id="editBtn">⚡ Edit Profile</button>
+        </div>
+    </header>
+
+    <main>
+        <!-- HERO / PROFILE -->
+        <section class="card hero">
+            <div class="christmas-badge">🎄 Merry Christmas 2026 — Anime Edition</div>
+            <br>
+            <div class="avatar-wrapper">
+                <img id="profilePic" src="character.png" alt="Profile Photo" class="avatar">
+                <button id="quickPicBtn" type="button" class="pic-edit-btn">📷 Edit Pic</button>
+                <input type="file" id="quickPicInput" accept="image/*" class="hidden">
+            </div>
+            <h1 id="displayName">Arshad</h1>
+            <p id="displayRole" class="muted">Aspiring Data Analyst | SQL, Python, Power BI & Excel</p>
+        </section>
+
+        <section class="card">
+            <h2>🎄 About Me</h2>
+            <p id="displayBio">Welcome to easy to check! Log in or create an account to customize your own profile, photo, and projects.</p>
+        </section>
+
+        <section class="card">
+            <h2>🚀 My Projects</h2>
+            <div id="projectList"></div>
+        </section>
+
+        <section class="card">
+            <h2>📬 Contact</h2>
+            <p>Email: <span id="displayEmail">yourname@gmail.com</span></p>
+        </section>
+
+        <!-- EDIT PROFILE PANEL -->
+        <section id="editForm" class="card hidden">
+            <h2>⚡ Edit Your Profile</h2>
+            <label>Name:</label>
+            <input type="text" id="nameInput">
+
+            <label>Role / Tagline:</label>
+            <input type="text" id="roleInput">
+
+            <label>About Me:</label>
+            <textarea id="bioInput" rows="3"></textarea>
+
+            <label>Email:</label>
+            <input type="email" id="emailInput">
+
+            <label>Add a Project:</label>
+            <div class="row">
+                <input type="text" id="projectInput" placeholder="Project name">
+                <button id="addProjectBtn" type="button">Add</button>
+            </div>
+
+            <div class="actions">
+                <button id="saveBtn" type="button">Save Changes</button>
+                <button id="cancelBtn" type="button" class="btn-secondary">Cancel</button>
+            </div>
+        </section>
+    </main>
+
+    <!-- AUTH MODAL: LOGIN & SIGN UP WITH GMAIL OTP -->
+    <div id="authModal" class="modal-overlay hidden">
+        <div class="modal">
+            <div class="tabs">
+                <button id="tabLogin" type="button">Login</button>
+                <button id="tabSignup" type="button" class="btn-secondary">Create Account</button>
+            </div>
+
+            <!-- LOGIN FORM -->
+            <div id="loginView">
+                <label>Username:</label>
+                <input type="text" id="loginUser" placeholder="Enter your username">
+                <label>Password:</label>
+                <input type="password" id="loginPass" placeholder="Enter your password">
+                <div id="loginError" class="msg-error"></div>
+                <div class="actions">
+                    <button id="loginSubmit" type="button">Login</button>
+                    <button class="btn-secondary closeModalBtn" type="button">Close</button>
+                </div>
+            </div>
+
+            <!-- SIGN UP FORM -->
+            <div id="signupView" class="hidden">
+                <label>First Name:</label>
+                <input type="text" id="suFirstName" placeholder="e.g. Arshad">
+
+                <label>Username:</label>
+                <input type="text" id="suUsername" placeholder="Choose a unique username">
+
+                <label>Gmail Address:</label>
+                <input type="email" id="suGmail" placeholder="yourname@gmail.com">
+
+                <div class="actions">
+                    <button id="sendOtpBtn" type="button">Send OTP to Gmail</button>
+                </div>
+
+                <!-- OTP + PASSWORD STEP -->
+                <div id="otpStep" class="hidden">
+                    <div id="otpBanner" class="otp-banner"></div>
+                    <label>Enter 6-Digit OTP:</label>
+                    <input type="text" id="suOtp" maxlength="6" placeholder="123456">
+
+                    <label>Create Password:</label>
+                    <input type="password" id="suPassword" placeholder="Create a strong password">
+
+                    <div class="actions">
+                        <button id="verifyCreateBtn" type="button">Verify & Create Account</button>
+                    </div>
+                </div>
+
+                <div id="signupError" class="msg-error"></div>
+                <div class="actions">
+                    <button class="btn-secondary closeModalBtn" type="button">Close</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // ===== 3D LAYERED SNOWFALL ON TOP OF TEXT =====
+        const canvas = document.getElementById("snowCanvas");
+        const ctx = canvas.getContext("2d");
+        let flakes = [];
+
+        function resizeSnow() {
+            canvas.width = window.innerWidth;
+            canvas.height = window.innerHeight;
+        }
+        window.addEventListener("resize", resizeSnow);
+        resizeSnow();
+
+        for (let i = 0; i < 110; i++) {
+            const depth = Math.random(); // 0 = far, 1 = close (3D effect)
+            flakes.push({
+                x: Math.random() * canvas.width,
+                y: Math.random() * canvas.height,
+                r: 1 + depth * 4.2,
+                speedY: 0.7 + depth * 2.6,
+                speedX: (Math.random() - 0.5) * (0.6 + depth * 1.4),
+                alpha: 0.35 + depth * 0.65,
+                wobble: Math.random() * Math.PI * 2
+            });
+        }
+
+        function animateSnow() {
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+            flakes.forEach(f => {
+                f.wobble += 0.02;
+                f.x += f.speedX + Math.sin(f.wobble) * 0.5;
+                f.y += f.speedY;
+                if (f.y > canvas.height + 10) { f.y = -10; f.x = Math.random() * canvas.width; }
+                if (f.x > canvas.width + 10) f.x = -10;
+                if (f.x < -10) f.x = canvas.width + 10;
+
+                ctx.beginPath();
+                ctx.fillStyle = `rgba(255, 255, 255, ${f.alpha})`;
+                ctx.shadowColor = "rgba(255,255,255,0.6)";
+                ctx.shadowBlur = f.r * 1.8;
+                ctx.arc(f.x, f.y, f.r, 0, Math.PI * 2);
+                ctx.fill();
+            });
+            requestAnimationFrame(animateSnow);
+        }
+        animateSnow();
+
+        // ===== MULTI-USER ACCOUNT SYSTEM (localStorage) =====
+        let users = JSON.parse(localStorage.getItem("etc_users")) || {};
+        let currentUser = localStorage.getItem("etc_current_user") || null;
+        let generatedOtp = null;
+
+        const defaultProfile = {
+            name: "Arshad",
+            role: "Aspiring Data Analyst | SQL, Python, Power BI & Excel",
+            bio: "Welcome to easy to check! Log in or create an account to customize your own profile, photo, and projects.",
+            email: "yourname@gmail.com",
+            photo: "character.png",
+            projects: [
+                "E-Commerce Dashboard (Power BI)",
+                "Employee Attrition Analysis (SQL & Python)",
+                "Financial Portfolio Tracker (Excel)"
+            ]
+        };
+
+        function getActiveProfile() {
+            if (currentUser && users[currentUser]) return users[currentUser].profile;
+            return JSON.parse(localStorage.getItem("etc_guest_profile")) || { ...defaultProfile };
+        }
+
+        function saveActiveProfile(profile) {
+            if (currentUser && users[currentUser]) {
+                users[currentUser].profile = profile;
+                localStorage.setItem("etc_users", JSON.stringify(users));
+            } else {
+                localStorage.setItem("etc_guest_profile", JSON.stringify(profile));
+            }
+        }
+
+        // ===== RENDER UI =====
+        const displayName = document.getElementById("displayName");
+        const displayRole = document.getElementById("displayRole");
+        const displayBio = document.getElementById("displayBio");
+        const displayEmail = document.getElementById("displayEmail");
+        const profilePic = document.getElementById("profilePic");
+        const projectList = document.getElementById("projectList");
+        const userBadge = document.getElementById("userBadge");
+        const authOpenBtn = document.getElementById("authOpenBtn");
+        const logoutBtn = document.getElementById("logoutBtn");
+
+        function renderPage() {
+            const p = getActiveProfile();
+            displayName.textContent = p.name;
+            displayRole.textContent = p.role;
+            displayBio.textContent = p.bio;
+            displayEmail.textContent = p.email;
+            profilePic.src = p.photo || "character.png";
+
+            projectList.innerHTML = "";
+            p.projects.forEach((proj, idx) => {
+                const div = document.createElement("div");
+                div.className = "project-item";
+                const span = document.createElement("span");
+                span.textContent = "🎁 " + proj;
+                const del = document.createElement("button");
+                del.textContent = "Delete";
+                del.className = "btn-danger";
+                del.onclick = () => {
+                    const updated = getActiveProfile();
+                    updated.projects.splice(idx, 1);
+                    saveActiveProfile(updated);
+                    renderPage();
+                };
+                div.appendChild(span);
+                div.appendChild(del);
+                projectList.appendChild(div);
+            });
+
+            if (currentUser && users[currentUser]) {
+                userBadge.textContent = `Hi, @${currentUser}`;
+                authOpenBtn.classList.add("hidden");
+                logoutBtn.classList.remove("hidden");
+            } else {
+                userBadge.textContent = "";
+                authOpenBtn.classList.remove("hidden");
+                logoutBtn.classList.add("hidden");
+            }
+        }
+        renderPage();
+
+        // ===== QUICK PROFILE PIC EDIT BUTTON =====
+        const quickPicBtn = document.getElementById("quickPicBtn");
+        const quickPicInput = document.getElementById("quickPicInput");
+        quickPicBtn.addEventListener("click", () => quickPicInput.click());
+        quickPicInput.addEventListener("change", () => {
+            const file = quickPicInput.files[0];
+            if (!file) return;
+            const reader = new FileReader();
+            reader.onload = () => {
+                const p = getActiveProfile();
+                p.photo = reader.result;
+                try {
+                    saveActiveProfile(p);
+                    renderPage();
+                } catch (e) {
+                    alert("Image is too large to save in browser storage. Please pick a smaller image (under ~1.5 MB).");
+                }
+            };
+            reader.readAsDataURL(file);
+        });
+
+        // ===== 3-SEC ZENITSU LOADER + EDIT PROFILE =====
+        const zenitsuLoader = document.getElementById("zenitsuLoader");
+        const editBtn = document.getElementById("editBtn");
+        const editForm = document.getElementById("editForm");
+
+        editBtn.addEventListener("click", () => {
+            zenitsuLoader.classList.add("active");
+            const bar = zenitsuLoader.querySelector(".progress-fill");
+            bar.style.animation = "none";
+            bar.offsetHeight;
+            bar.style.animation = "fillBar 3s linear forwards";
+
+            setTimeout(() => {
+                zenitsuLoader.classList.remove("active");
+                const p = getActiveProfile();
+                document.getElementById("nameInput").value = p.name;
+                document.getElementById("roleInput").value = p.role;
+                document.getElementById("bioInput").value = p.bio;
+                document.getElementById("emailInput").value = p.email;
+                editForm.classList.remove("hidden");
+                editForm.scrollIntoView({ behavior: "smooth" });
+            }, 3000);
+        });
+
+        document.getElementById("cancelBtn").onclick = () => editForm.classList.add("hidden");
+        document.getElementById("addProjectBtn").onclick = () => {
+            const val = document.getElementById("projectInput").value.trim();
+            if (!val) return;
+            const p = getActiveProfile();
+            p.projects.push(val);
+            saveActiveProfile(p);
+            document.getElementById("projectInput").value = "";
+            renderPage();
+        };
+        document.getElementById("saveBtn").onclick = () => {
+            const p = getActiveProfile();
+            p.name = document.getElementById("nameInput").value.trim() || p.name;
+            p.role = document.getElementById("roleInput").value.trim() || p.role;
+            p.bio = document.getElementById("bioInput").value.trim() || p.bio;
+            p.email = document.getElementById("emailInput").value.trim() || p.email;
+            saveActiveProfile(p);
+            renderPage();
+            editForm.classList.add("hidden");
+        };
+
+        // ===== AUTH MODAL LOGIC =====
+        const authModal = document.getElementById("authModal");
+        const tabLogin = document.getElementById("tabLogin");
+        const tabSignup = document.getElementById("tabSignup");
+        const loginView = document.getElementById("loginView");
+        const signupView = document.getElementById("signupView");
+
+        authOpenBtn.onclick = () => authModal.classList.remove("hidden");
+        document.querySelectorAll(".closeModalBtn").forEach(btn => {
+            btn.onclick = () => authModal.classList.add("hidden");
+        });
+
+        tabLogin.onclick = () => {
+            loginView.classList.remove("hidden");
+            signupView.classList.add("hidden");
+            tabLogin.classList.remove("btn-secondary");
+            tabSignup.classList.add("btn-secondary");
+        };
+        tabSignup.onclick = () => {
+            signupView.classList.remove("hidden");
+            loginView.classList.add("hidden");
+            tabSignup.classList.remove("btn-secondary");
+            tabLogin.classList.add("btn-secondary");
+        };
+
+        // Send Simulated OTP
+        document.getElementById("sendOtpBtn").onclick = () => {
+            const first = document.getElementById("suFirstName").value.trim();
+            const user = document.getElementById("suUsername").value.trim().toLowerCase();
+            const gmail = document.getElementById("suGmail").value.trim();
+            const err = document.getElementById("signupError");
+            err.textContent = "";
+
+            if (!first || !user || !gmail.endsWith("@gmail.com")) {
+                err.textContent = "Enter your first name, username, and a valid @gmail.com address.";
+                return;
+            }
+            if (users[user]) {
+                err.textContent = "That username is already taken.";
+                return;
+            }
+
+            generatedOtp = String(Math.floor(100000 + Math.random() * 900000));
+            document.getElementById("otpStep").classList.remove("hidden");
+            document.getElementById("otpBanner").textContent =
+                `Demo OTP sent to ${gmail}: ${generatedOtp} (use a backend later for real Gmail delivery).`;
+        };
+
+        // Verify OTP & Create Account
+        document.getElementById("verifyCreateBtn").onclick = () => {
+            const first = document.getElementById("suFirstName").value.trim();
+            const user = document.getElementById("suUsername").value.trim().toLowerCase();
+            const gmail = document.getElementById("suGmail").value.trim();
+            const otp = document.getElementById("suOtp").value.trim();
+            const pass = document.getElementById("suPassword").value;
+            const err = document.getElementById("signupError");
+            err.textContent = "";
+
+            if (otp !== generatedOtp) {
+                err.textContent = "Incorrect OTP. Please try again.";
+                return;
+            }
+            if (pass.length < 4) {
+                err.textContent = "Password must be at least 4 characters.";
+                return;
+            }
+
+            users[user] = {
+                password: pass,
+                gmail,
+                profile: {
+                    name: first,
+                    role: "Member at easy to check",
+                    bio: `Hi, I'm ${first}!`,
+                    email: gmail,
+                    photo: "character.png",
+                    projects: []
+                }
+            };
+            localStorage.setItem("etc_users", JSON.stringify(users));
+            currentUser = user;
+            localStorage.setItem("etc_current_user", currentUser);
+            authModal.classList.add("hidden");
+            renderPage();
+        };
+
+        // Login
+        document.getElementById("loginSubmit").onclick = () => {
+            const user = document.getElementById("loginUser").value.trim().toLowerCase();
+            const pass = document.getElementById("loginPass").value;
+            const err = document.getElementById("loginError");
+            err.textContent = "";
+
+            if (!users[user] || users[user].password !== pass) {
+                err.textContent = "Invalid username or password.";
+                return;
+            }
+            currentUser = user;
+            localStorage.setItem("etc_current_user", currentUser);
+            authModal.classList.add("hidden");
+            renderPage();
+        };
+
+        // Logout
+        logoutBtn.onclick = () => {
+            currentUser = null;
+            localStorage.removeItem("etc_current_user");
+            editForm.classList.add("hidden");
+            renderPage();
+        };
+    </script>
+</body>
+</html>
